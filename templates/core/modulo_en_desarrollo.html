@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ modulo }} | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>{{ modulo }}</h1>
+        <p>Módulo preparado para la siguiente fase de desarrollo.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="content-panel">
+    <div class="empty-state">
+        <i class="bi bi-tools"></i>
+        <h3>{{ modulo }} está listo para implementar</h3>
+        <p>La estructura de rutas y navegación ya quedó conectada para continuar con el CRUD correspondiente.</p>
+    </div>
+</div>
+{% endblock %}

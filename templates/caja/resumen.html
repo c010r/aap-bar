@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block titulo %}Caja | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Caja</h1>
+        <p>Control diario de apertura, movimientos y cierre.</p>
+    </div>
+    {% if caja_abierta %}
+        <a href="{% url 'caja:detalle' caja_abierta.pk %}" class="btn btn-success">
+            <i class="bi bi-cash-stack me-1"></i>Caja abierta
+        </a>
+    {% else %}
+        <a href="{% url 'caja:apertura' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Abrir caja
+        </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="content-panel filter-panel mb-3">
+    <div class="filter-panel-header">
+        <div>
+            <strong>Filtros</strong>
+            <span>{{ cajas|length }} cajas encontradas</span>
+        </div>
+        {% if request.GET %}
+            <a href="{% url 'caja:resumen' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg me-1"></i>Limpiar
+            </a>
+        {% endif %}
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-8">
+            <label for="fecha" class="form-label">Fecha</label>
+            <input type="date" class="form-control" id="fecha" name="fecha" value="{{ fecha }}">
+        </div>
+        <div class="col-12 col-md-4 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search me-1"></i>Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="content-panel list-panel">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle app-table">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Apertura</th>
+                    <th>Cierre</th>
+                    <th>Estado</th>
+                    <th class="text-end">Inicial</th>
+                    <th class="text-end">Ingresos</th>
+                    <th class="text-end">Egresos</th>
+                    <th class="text-end">Saldo</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for caja in cajas %}
+                    <tr>
+                        <td class="fw-semibold">{{ caja.fecha|date:"d/m/Y" }}</td>
+                        <td>{{ caja.usuario_apertura.nombre_visible }}</td>
+                        <td>{% if caja.usuario_cierre %}{{ caja.usuario_cierre.nombre_visible }}{% else %}<span class="text-muted">-</span>{% endif %}</td>
+                        <td>
+                            {% if caja.estado == "abierta" %}
+                                <span class="badge text-bg-success">Abierta</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Cerrada</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">$ {{ caja.monto_inicial }}</td>
+                        <td class="text-end">$ {{ caja.total_ingresos }}</td>
+                        <td class="text-end">$ {{ caja.total_egresos }}</td>
+                        <td class="text-end">$ {{ caja.saldo_teorico }}</td>
+                        <td class="text-end">
+                            <a href="{% url 'caja:detalle' caja.pk %}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-eye me-1"></i>Ver
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty-state compact">
+                                <i class="bi bi-cash-stack"></i>
+                                <h3>No hay cajas para mostrar</h3>
+                                <p>Abrí la caja del día para registrar ingresos y egresos.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

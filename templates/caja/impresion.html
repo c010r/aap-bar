@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cierre caja {{ caja.fecha|date:"d/m/Y" }}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f4f6;
+            color: #111827;
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px;
+        }
+
+        .toolbar a,
+        .toolbar button {
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            color: #111827;
+            border-radius: 6px;
+            padding: 8px 12px;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .sheet {
+            width: min(100%, 920px);
+            margin: 0 auto 24px;
+            background: #ffffff;
+            padding: 24px;
+            box-shadow: 0 12px 30px rgba(17, 24, 39, 0.14);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            gap: 24px;
+            border-bottom: 2px solid #111827;
+            padding-bottom: 12px;
+            margin-bottom: 16px;
+        }
+
+        h1,
+        h2 {
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 22px;
+        }
+
+        h2 {
+            font-size: 15px;
+            margin: 20px 0 8px;
+        }
+
+        .muted {
+            color: #6b7280;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .box {
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .box span {
+            display: block;
+            color: #6b7280;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .box strong {
+            display: block;
+            font-size: 16px;
+            margin-top: 4px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            border-bottom: 1px solid #e5e7eb;
+            padding: 7px 4px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #4b5563;
+        }
+
+        .right {
+            text-align: right;
+        }
+
+        .signature-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 32px;
+            margin-top: 36px;
+        }
+
+        .signature {
+            border-top: 1px solid #111827;
+            text-align: center;
+            padding-top: 8px;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+            }
+
+            .toolbar {
+                display: none;
+            }
+
+            .sheet {
+                width: 100%;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+
+            @page {
+                margin: 12mm;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .grid,
+            .signature-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button type="button" onclick="window.print()">Imprimir</button>
+        <a href="{% url 'caja:detalle' caja.pk %}">Volver</a>
+    </div>
+
+    <main class="sheet">
+        <header class="header">
+            <div>
+                <h1>Cierre de caja</h1>
+                <div class="muted">{{ caja.fecha|date:"d/m/Y" }}</div>
+            </div>
+            <div>
+                <div><strong>Estado:</strong> {{ caja.get_estado_display }}</div>
+                <div><strong>Apertura:</strong> {{ caja.fecha_apertura|date:"d/m/Y H:i" }}</div>
+                <div><strong>Cierre:</strong> {% if caja.fecha_cierre %}{{ caja.fecha_cierre|date:"d/m/Y H:i" }}{% else %}-{% endif %}</div>
+            </div>
+        </header>
+
+        <section class="grid">
+            <div class="box"><span>Monto inicial</span><strong>$ {{ caja.monto_inicial }}</strong></div>
+            <div class="box"><span>Ingresos</span><strong>$ {{ caja.total_ingresos }}</strong></div>
+            <div class="box"><span>Egresos</span><strong>$ {{ caja.total_egresos }}</strong></div>
+            <div class="box"><span>Saldo teórico</span><strong>$ {{ caja.saldo_teorico }}</strong></div>
+            <div class="box"><span>Monto final</span><strong>{% if caja.monto_final != None %}$ {{ caja.monto_final }}{% else %}-{% endif %}</strong></div>
+            <div class="box"><span>Diferencia</span><strong>{% if caja.diferencia_cierre != None %}$ {{ caja.diferencia_cierre }}{% else %}-{% endif %}</strong></div>
+            <div class="box"><span>Usuario apertura</span><strong>{{ caja.usuario_apertura.nombre_visible }}</strong></div>
+            <div class="box"><span>Usuario cierre</span><strong>{% if caja.usuario_cierre %}{{ caja.usuario_cierre.nombre_visible }}{% else %}-{% endif %}</strong></div>
+        </section>
+
+        <h2>Totales por medio de pago</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Medio</th>
+                    <th class="right">Ingresos</th>
+                    <th class="right">Egresos</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in resumen_medios %}
+                    <tr>
+                        <td>{{ fila.etiqueta }}</td>
+                        <td class="right">$ {{ fila.ingresos }}</td>
+                        <td class="right">$ {{ fila.egresos }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3" class="muted">Sin movimientos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h2>Movimientos</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Tipo</th>
+                    <th>Medio</th>
+                    <th>Concepto</th>
+                    <th>Usuario</th>
+                    <th class="right">Monto</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for movimiento in caja.movimientos.all %}
+                    <tr>
+                        <td>{{ movimiento.fecha_hora|date:"d/m/Y H:i" }}</td>
+                        <td>{{ movimiento.get_tipo_display }}</td>
+                        <td>{{ movimiento.get_medio_pago_display }}</td>
+                        <td>
+                            {{ movimiento.concepto }}
+                            {% if movimiento.comanda %}<div class="muted">Comanda #{{ movimiento.comanda.pk }}</div>{% endif %}
+                            {% if movimiento.observaciones %}<div class="muted">{{ movimiento.observaciones }}</div>{% endif %}
+                        </td>
+                        <td>{{ movimiento.usuario.nombre_visible }}</td>
+                        <td class="right">$ {{ movimiento.monto }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="muted">Sin movimientos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if caja.observaciones %}
+            <h2>Observaciones</h2>
+            <p>{{ caja.observaciones|linebreaksbr }}</p>
+        {% endif %}
+
+        <section class="signature-grid">
+            <div class="signature">Firma apertura</div>
+            <div class="signature">Firma cierre</div>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block titulo %}Dashboard | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Dashboard</h1>
+        <p>Operacion diaria del {{ hoy|date:"d/m/Y" }}.</p>
+    </div>
+    <div class="page-actions">
+        {% if caja_hoy %}
+            <a href="{% url 'caja:detalle' caja_hoy.pk %}" class="btn btn-outline-info">
+                <i class="bi bi-cash-stack me-1"></i>Ver caja
+            </a>
+        {% else %}
+            <a href="{% url 'caja:apertura' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>Abrir caja
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<section class="row g-3">
+    {% for tarjeta in tarjetas %}
+        <div class="col-12 col-sm-6 col-xl-4">
+            <article class="kpi-card border-{{ tarjeta.color }}">
+                <div class="kpi-icon text-{{ tarjeta.color }}">
+                    <i class="bi {{ tarjeta.icono }}"></i>
+                </div>
+                <div>
+                    <span>{{ tarjeta.titulo }}</span>
+                    <strong>{{ tarjeta.valor }}</strong>
+                </div>
+            </article>
+        </div>
+    {% endfor %}
+</section>
+
+<section class="row g-3 mt-2">
+    <div class="col-12 col-xl-8">
+        <div class="content-panel h-100">
+            <div class="panel-title">
+                <h2>Comandas abiertas</h2>
+                <a href="{% url 'comandas:lista' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead>
+                        <tr>
+                            <th>Comanda</th>
+                            <th>Mesa</th>
+                            <th>Mozo</th>
+                            <th>Items</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for comanda in comandas_abiertas %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'comandas:detalle' comanda.pk %}" class="fw-semibold text-decoration-none">#{{ comanda.pk }}</a>
+                                </td>
+                                <td>{{ comanda.mesa }}</td>
+                                <td>{{ comanda.usuario.nombre_visible }}</td>
+                                <td>{{ comanda.cantidad_items }}</td>
+                                <td class="text-end">$ {{ comanda.total }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="5">
+                                    <div class="table-empty">
+                                        <i class="bi bi-check2-circle"></i>
+                                        <span>Sin comandas abiertas.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+        <div class="content-panel h-100">
+            <div class="panel-title">
+                <h2>Estado de mesas</h2>
+                <a href="{% url 'mesas:lista' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="dashboard-status-list">
+                {% for fila in estados_mesas %}
+                    <div class="dashboard-status estado-{{ fila.estado }}">
+                        <span>{{ fila.etiqueta }}</span>
+                        <strong>{{ fila.cantidad }}</strong>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-3 mt-2">
+    <div class="col-12 col-xl-6">
+        <div class="content-panel h-100">
+            <div class="panel-title">
+                <h2>Reservas de hoy</h2>
+                <a href="{% url 'reservas:lista' %}?fecha={{ hoy|date:'Y-m-d' }}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Cliente</th>
+                            <th>Personas</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reserva in reservas_proximas %}
+                            <tr>
+                                <td>{{ reserva.hora|time:"H:i" }}</td>
+                                <td>
+                                    <a href="{% url 'reservas:detalle' reserva.pk %}" class="fw-semibold text-decoration-none">{{ reserva.nombre_cliente }}</a>
+                                    {% if reserva.mesa %}<span class="text-muted d-block small">{{ reserva.mesa }}</span>{% endif %}
+                                </td>
+                                <td>{{ reserva.cantidad_personas }}</td>
+                                <td><span class="badge text-bg-light">{{ reserva.get_estado_display }}</span></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="table-empty">
+                                        <i class="bi bi-calendar-check"></i>
+                                        <span>Sin reservas activas para hoy.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+        <div class="content-panel h-100">
+            <div class="panel-title">
+                <h2>Movimientos de caja</h2>
+                <a href="{% url 'caja:resumen' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Tipo</th>
+                            <th>Concepto</th>
+                            <th class="text-end">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movimiento in movimientos_recientes %}
+                            <tr>
+                                <td>{{ movimiento.fecha_hora|date:"H:i" }}</td>
+                                <td>{{ movimiento.get_tipo_display }}</td>
+                                <td>{{ movimiento.concepto }}</td>
+                                <td class="text-end">$ {{ movimiento.monto }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="table-empty">
+                                        <i class="bi bi-cash-stack"></i>
+                                        <span>Sin movimientos registrados hoy.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="row g-3 mt-2">
+    <div class="col-12">
+        <div class="content-panel">
+            <div class="panel-title">
+                <h2>Accesos rapidos</h2>
+                <span class="badge text-bg-light">{{ total_empleados_activos }} empleados activos</span>
+            </div>
+            <div class="quick-actions dashboard-actions">
+                <a href="{% url 'mesas:lista' %}" class="btn btn-outline-primary">
+                    <i class="bi bi-grid-3x3-gap"></i><span>Mesas</span>
+                </a>
+                <a href="{% url 'comandas:abrir' %}" class="btn btn-outline-success">
+                    <i class="bi bi-plus-circle"></i><span>Abrir comanda</span>
+                </a>
+                <a href="{% url 'reservas:crear' %}" class="btn btn-outline-warning">
+                    <i class="bi bi-calendar-plus"></i><span>Nueva reserva</span>
+                </a>
+                <a href="{% url 'caja:resumen' %}" class="btn btn-outline-info">
+                    <i class="bi bi-cash-stack"></i><span>Caja</span>
+                </a>
+                <a href="{% url 'reportes:inicio' %}" class="btn btn-outline-secondary">
+                    <i class="bi bi-bar-chart-line"></i><span>Reportes</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

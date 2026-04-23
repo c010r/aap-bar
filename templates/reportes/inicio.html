@@ -1,0 +1,293 @@
+{% extends "base.html" %}
+
+{% block titulo %}Reportes | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Reportes</h1>
+        <p>Indicadores básicos de ventas, comandas, reservas y caja.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'reportes:exportar_csv' %}?desde={{ fecha_desde }}&hasta={{ fecha_hasta }}" class="btn btn-outline-primary">
+            <i class="bi bi-filetype-csv me-1"></i>Exportar CSV
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="content-panel filter-panel report-filter-panel mb-3">
+    <div class="filter-panel-header">
+        <div>
+            <strong>Periodo del reporte</strong>
+            <span>{{ fecha_desde }} a {{ fecha_hasta }}</span>
+        </div>
+        <a href="{% url 'reportes:inicio' %}?periodo=hoy" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>Restablecer
+        </a>
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12">
+            <div class="report-period-tabs" role="group" aria-label="Rangos rápidos">
+                <a href="{% url 'reportes:inicio' %}?periodo=hoy" class="btn btn-sm {% if periodo == 'hoy' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    <i class="bi bi-calendar-day me-1"></i>Hoy
+                </a>
+                <a href="{% url 'reportes:inicio' %}?periodo=semana" class="btn btn-sm {% if periodo == 'semana' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    <i class="bi bi-calendar-week me-1"></i>Semana
+                </a>
+                <a href="{% url 'reportes:inicio' %}?periodo=mes" class="btn btn-sm {% if periodo == 'mes' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                    <i class="bi bi-calendar-month me-1"></i>Mes
+                </a>
+            </div>
+        </div>
+        <div class="col-12 col-md-5">
+            <label for="desde" class="form-label">Desde</label>
+            <input type="date" class="form-control" id="desde" name="desde" value="{{ fecha_desde }}">
+        </div>
+        <div class="col-12 col-md-5">
+            <label for="hasta" class="form-label">Hasta</label>
+            <input type="date" class="form-control" id="hasta" name="hasta" value="{{ fecha_hasta }}">
+        </div>
+        <div class="col-12 col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search me-1"></i>Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<section class="row g-3 mb-3">
+    <div class="col-12 col-md-6">
+        <article class="kpi-card border-success">
+            <div class="kpi-icon text-success"><i class="bi bi-arrow-down-circle"></i></div>
+            <div><span>Ingresos del período</span><strong>$ {{ total_ingresos|default:"0.00" }}</strong></div>
+        </article>
+    </div>
+    <div class="col-12 col-md-6">
+        <article class="kpi-card border-danger">
+            <div class="kpi-icon text-danger"><i class="bi bi-arrow-up-circle"></i></div>
+            <div><span>Egresos del período</span><strong>$ {{ total_egresos|default:"0.00" }}</strong></div>
+        </article>
+    </div>
+</section>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-6">
+        <div class="content-panel h-100">
+            <div class="panel-title"><h2>Ventas por día</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead><tr><th>Fecha</th><th>Comandas</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                        {% for fila in ventas_dia %}
+                            <tr>
+                                <td>{{ fila.fecha|date:"d/m/Y" }}</td>
+                                <td>{{ fila.cantidad }}</td>
+                                <td class="text-end">$ {{ fila.total }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3">
+                                    <div class="report-empty">
+                                        <i class="bi bi-graph-down"></i>
+                                        <span>Sin ventas en el periodo.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+        <div class="content-panel h-100">
+            <div class="panel-title"><h2>Ventas por producto</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead><tr><th>Producto</th><th>Categoría</th><th>Cantidad</th><th class="text-end">Total</th></tr></thead>
+                    <tbody>
+                        {% for fila in ventas_producto %}
+                            <tr>
+                                <td class="fw-semibold">{{ fila.producto__nombre }}</td>
+                                <td>{{ fila.producto__categoria__nombre }}</td>
+                                <td>{{ fila.cantidad }}</td>
+                                <td class="text-end">$ {{ fila.total }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="report-empty">
+                                        <i class="bi bi-basket"></i>
+                                        <span>Sin productos vendidos en el periodo.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+        <div class="content-panel h-100">
+            <div class="panel-title"><h2>Comandas por estado</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead><tr><th>Estado</th><th class="text-end">Cantidad</th></tr></thead>
+                    <tbody>
+                        {% for fila in comandas_estado %}
+                            <tr>
+                                <td>{{ fila.estado|capfirst }}</td>
+                                <td class="text-end">{{ fila.cantidad }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="2">
+                                    <div class="report-empty">
+                                        <i class="bi bi-receipt"></i>
+                                        <span>Sin comandas en el periodo.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+        <div class="content-panel h-100">
+            <div class="panel-title"><h2>Reservas por fecha</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead><tr><th>Fecha</th><th>Estado</th><th>Reservas</th><th>Personas</th></tr></thead>
+                    <tbody>
+                        {% for fila in reservas_fecha %}
+                            <tr>
+                                <td>{{ fila.fecha|date:"d/m/Y" }}</td>
+                                <td>{{ fila.estado|capfirst }}</td>
+                                <td>{{ fila.cantidad }}</td>
+                                <td>{{ fila.personas }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="report-empty">
+                                        <i class="bi bi-calendar-check"></i>
+                                        <span>Sin reservas en el periodo.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="content-panel">
+            <div class="panel-title"><h2>Totales por medio de pago</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead><tr><th>Medio</th><th>Movimientos</th><th class="text-end">Ingresos</th><th class="text-end">Egresos</th></tr></thead>
+                    <tbody>
+                        {% for fila in resumen_medios_pago %}
+                            <tr>
+                                <td class="fw-semibold">{{ fila.etiqueta }}</td>
+                                <td>{{ fila.cantidad }}</td>
+                                <td class="text-end">$ {{ fila.ingresos }}</td>
+                                <td class="text-end">$ {{ fila.egresos }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="report-empty">
+                                        <i class="bi bi-credit-card"></i>
+                                        <span>Sin medios de pago en el periodo.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="content-panel">
+            <div class="panel-title"><h2>Movimientos de caja</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead><tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Medio</th><th>Usuario</th><th class="text-end">Monto</th></tr></thead>
+                    <tbody>
+                        {% for movimiento in movimientos_caja %}
+                            <tr>
+                                <td>{{ movimiento.fecha_hora|date:"d/m/Y H:i" }}</td>
+                                <td>{{ movimiento.get_tipo_display }}</td>
+                                <td>
+                                    {{ movimiento.concepto }}
+                                    {% if movimiento.comanda %}
+                                        <a href="{% url 'comandas:detalle' movimiento.comanda.pk %}" class="small text-decoration-none">#{{ movimiento.comanda.pk }}</a>
+                                    {% endif %}
+                                </td>
+                                <td>{{ movimiento.get_medio_pago_display }}</td>
+                                <td>{{ movimiento.usuario.nombre_visible }}</td>
+                                <td class="text-end">$ {{ movimiento.monto }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6">
+                                    <div class="report-empty">
+                                        <i class="bi bi-list-check"></i>
+                                        <span>Sin movimientos en el periodo.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="content-panel">
+            <div class="panel-title"><h2>Resumen diario de caja</h2></div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead><tr><th>Fecha</th><th>Estado</th><th class="text-end">Inicial</th><th class="text-end">Ingresos</th><th class="text-end">Egresos</th><th class="text-end">Saldo</th><th class="text-end">Final</th></tr></thead>
+                    <tbody>
+                        {% for caja in resumen_caja %}
+                            <tr>
+                                <td>{{ caja.fecha|date:"d/m/Y" }}</td>
+                                <td>{{ caja.get_estado_display }}</td>
+                                <td class="text-end">$ {{ caja.monto_inicial }}</td>
+                                <td class="text-end">$ {{ caja.total_ingresos }}</td>
+                                <td class="text-end">$ {{ caja.total_egresos }}</td>
+                                <td class="text-end">$ {{ caja.saldo_teorico }}</td>
+                                <td class="text-end">{% if caja.monto_final != None %}$ {{ caja.monto_final }}{% else %}-{% endif %}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="7">
+                                    <div class="report-empty">
+                                        <i class="bi bi-cash-stack"></i>
+                                        <span>Sin cajas en el periodo.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

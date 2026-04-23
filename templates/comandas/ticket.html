@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ticket comanda #{{ comanda.pk }}</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f4f6;
+            color: #111827;
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px;
+        }
+
+        .toolbar a,
+        .toolbar button {
+            border: 1px solid #d1d5db;
+            background: #ffffff;
+            color: #111827;
+            border-radius: 6px;
+            padding: 8px 12px;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .ticket {
+            width: 320px;
+            margin: 0 auto 24px;
+            background: #ffffff;
+            padding: 14px;
+            box-shadow: 0 12px 30px rgba(17, 24, 39, 0.14);
+        }
+
+        .ticket-header {
+            text-align: center;
+            border-bottom: 1px dashed #9ca3af;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+
+        .ticket-header h1 {
+            font-size: 18px;
+            margin: 0 0 4px;
+            text-transform: uppercase;
+        }
+
+        .ticket-header p {
+            margin: 2px 0;
+            color: #4b5563;
+        }
+
+        .ticket-meta {
+            border-bottom: 1px dashed #9ca3af;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+        }
+
+        .ticket-line {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            margin: 3px 0;
+        }
+
+        .items {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .items th,
+        .items td {
+            padding: 5px 0;
+            vertical-align: top;
+        }
+
+        .items th {
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .items td:last-child,
+        .items th:last-child {
+            text-align: right;
+        }
+
+        .muted {
+            color: #6b7280;
+            font-size: 11px;
+        }
+
+        .total {
+            border-top: 1px dashed #9ca3af;
+            margin-top: 10px;
+            padding-top: 10px;
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .ticket-footer {
+            border-top: 1px dashed #9ca3af;
+            margin-top: 10px;
+            padding-top: 10px;
+            text-align: center;
+            color: #4b5563;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+            }
+
+            .toolbar {
+                display: none;
+            }
+
+            .ticket {
+                width: 72mm;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+
+            @page {
+                margin: 6mm;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <button type="button" onclick="window.print()">Imprimir</button>
+        <a href="{% url 'comandas:detalle' comanda.pk %}">Volver</a>
+    </div>
+
+    <main class="ticket">
+        <header class="ticket-header">
+            <h1>{{ configuracion.nombre }}</h1>
+            {% if configuracion.direccion %}<p>{{ configuracion.direccion }}</p>{% endif %}
+            {% if configuracion.telefono %}<p>Tel: {{ configuracion.telefono }}</p>{% endif %}
+            {% if configuracion.whatsapp %}<p>WhatsApp: {{ configuracion.whatsapp }}</p>{% endif %}
+        </header>
+
+        <section class="ticket-meta">
+            <div class="ticket-line"><span>Comanda</span><strong>#{{ comanda.pk }}</strong></div>
+            <div class="ticket-line"><span>Mesa</span><strong>{{ comanda.mesa.nombre }}</strong></div>
+            <div class="ticket-line"><span>Mozo</span><strong>{{ comanda.usuario.nombre_visible }}</strong></div>
+            <div class="ticket-line"><span>Apertura</span><strong>{{ comanda.fecha_apertura|date:"d/m/Y H:i" }}</strong></div>
+            <div class="ticket-line"><span>Cierre</span><strong>{% if comanda.fecha_cierre %}{{ comanda.fecha_cierre|date:"d/m/Y H:i" }}{% else %}-{% endif %}</strong></div>
+            <div class="ticket-line"><span>Estado</span><strong>{{ comanda.get_estado_display }}</strong></div>
+            {% if comanda.movimiento_caja %}
+                <div class="ticket-line"><span>Pago</span><strong>{{ comanda.movimiento_caja.get_medio_pago_display }}</strong></div>
+            {% endif %}
+        </section>
+
+        <table class="items">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Cant.</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for detalle in comanda.detalles.all %}
+                    <tr>
+                        <td>
+                            <strong>{{ detalle.producto.nombre }}</strong>
+                            <div class="muted">$ {{ detalle.precio_unitario }} c/u</div>
+                            {% if detalle.observaciones %}
+                                <div class="muted">{{ detalle.observaciones }}</div>
+                            {% endif %}
+                        </td>
+                        <td>{{ detalle.cantidad }}</td>
+                        <td>$ {{ detalle.subtotal }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <section class="total">
+            <div class="ticket-line"><span>Total</span><strong>$ {{ comanda.total }}</strong></div>
+        </section>
+
+        <footer class="ticket-footer">
+            Gracias por su visita
+        </footer>
+    </main>
+</body>
+</html>

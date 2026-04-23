@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block titulo %}Productos | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Productos</h1>
+        <p>Gestión de carta, disponibilidad, costos y precios.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'productos:categorias' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-tags me-1"></i>Categorías
+        </a>
+        {% if request.user.rol == "administrador" or request.user.rol == "supervisor" %}
+            <a href="{% url 'productos:crear' %}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Nuevo producto
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="content-panel filter-panel mb-3">
+    <div class="filter-panel-header">
+        <div>
+            <strong>Filtros</strong>
+            <span>{{ productos|length }} productos encontrados</span>
+        </div>
+        {% if request.GET %}
+            <a href="{% url 'productos:lista' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg me-1"></i>Limpiar
+            </a>
+        {% endif %}
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-xl-4">
+            <label for="q" class="form-label">Buscar</label>
+            <input type="search" class="form-control" id="q" name="q" value="{{ busqueda }}" placeholder="Producto, descripción o categoría">
+        </div>
+        <div class="col-12 col-md-4 col-xl-3">
+            <label for="categoria" class="form-label">Categoría</label>
+            <select class="form-select" id="categoria" name="categoria">
+                <option value="">Todas</option>
+                {% for categoria in categorias %}
+                    <option value="{{ categoria.pk }}" {% if categoria_id == categoria.pk|stringformat:"s" %}selected{% endif %}>{{ categoria.nombre }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-4 col-xl-2">
+            <label for="disponibilidad" class="form-label">Disponibilidad</label>
+            <select class="form-select" id="disponibilidad" name="disponibilidad">
+                <option value="disponibles" {% if disponibilidad == "disponibles" %}selected{% endif %}>Disponibles</option>
+                <option value="no_disponibles" {% if disponibilidad == "no_disponibles" %}selected{% endif %}>No disponibles</option>
+                <option value="todos" {% if disponibilidad == "todos" %}selected{% endif %}>Todos</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-4 col-xl-2">
+            <label for="estado" class="form-label">Estado</label>
+            <select class="form-select" id="estado" name="estado">
+                <option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option>
+                <option value="inactivos" {% if estado == "inactivos" %}selected{% endif %}>Inactivos</option>
+                <option value="todos" {% if estado == "todos" %}selected{% endif %}>Todos</option>
+            </select>
+        </div>
+        <div class="col-12 col-xl-1 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search"></i>
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="content-panel list-panel">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle app-table">
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th>Categoría</th>
+                    <th class="text-end">Precio</th>
+                    <th class="text-end">Costo</th>
+                    <th>Preparación</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for producto in productos %}
+                    <tr>
+                        <td>
+                            <div class="product-cell">
+                                {% if producto.imagen %}
+                                    <img src="{{ producto.imagen.url }}" alt="{{ producto.nombre }}" class="product-thumb">
+                                {% else %}
+                                    <span class="product-thumb placeholder-thumb"><i class="bi bi-image"></i></span>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-semibold">{{ producto.nombre }}</div>
+                                    {% if producto.stock_controlado %}
+                                        <span class="badge text-bg-light border">Stock controlado</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ producto.categoria.nombre }}</td>
+                        <td class="text-end">$ {{ producto.precio }}</td>
+                        <td class="text-end">$ {{ producto.costo }}</td>
+                        <td>{{ producto.tiempo_estimado_preparacion }} min</td>
+                        <td>
+                            {% if producto.activo and producto.disponible %}
+                                <span class="badge text-bg-success">Disponible</span>
+                            {% elif producto.activo %}
+                                <span class="badge text-bg-warning">No disponible</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Acciones">
+                                <a href="{% url 'productos:detalle' producto.pk %}" class="btn btn-outline-secondary" title="Ver detalle">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                {% if request.user.rol == "administrador" or request.user.rol == "supervisor" %}
+                                    <a href="{% url 'productos:editar' producto.pk %}" class="btn btn-outline-primary" title="Editar">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    {% if producto.activo %}
+                                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#desactivarProducto{{ producto.pk }}" title="Dar de baja">
+                                            <i class="bi bi-x-circle"></i>
+                                        </button>
+                                    {% else %}
+                                        <form method="post" action="{% url 'productos:activar' producto.pk %}" class="d-inline">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-outline-success" title="Reactivar">
+                                                <i class="bi bi-check-circle"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state compact">
+                                <i class="bi bi-menu-button-wide"></i>
+                                <h3>No hay productos para mostrar</h3>
+                                <p>Probá ajustar los filtros o crear el primer producto.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% for producto in productos %}
+    {% if producto.activo %}
+        <div class="modal fade" id="desactivarProducto{{ producto.pk }}" tabindex="-1" aria-labelledby="desactivarProductoLabel{{ producto.pk }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="desactivarProductoLabel{{ producto.pk }}">Dar de baja producto</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        ¿Confirmás dar de baja <strong>{{ producto.nombre }}</strong>? También dejará de estar disponible para comandas.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <form method="post" action="{% url 'productos:desactivar' producto.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">Dar de baja</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endfor %}
+{% endblock %}

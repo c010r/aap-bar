@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block titulo %}{{ usuario_objetivo.nombre_visible }} | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>{{ usuario_objetivo.nombre_visible }}</h1>
+        <p>{{ usuario_objetivo.email }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'usuarios:lista' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+        <a href="{% url 'usuarios:editar' usuario_objetivo.pk %}" class="btn btn-primary">
+            <i class="bi bi-pencil me-1"></i>Editar
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="row g-3">
+    <div class="col-12 col-xl-8">
+        <div class="content-panel">
+            <div class="panel-title">
+                <h2>Datos del usuario</h2>
+                {% if usuario_objetivo.activo %}
+                    <span class="badge text-bg-success">Activo</span>
+                {% else %}
+                    <span class="badge text-bg-secondary">Inactivo</span>
+                {% endif %}
+            </div>
+            <dl class="detail-grid">
+                <div>
+                    <dt>Email</dt>
+                    <dd>{{ usuario_objetivo.email }}</dd>
+                </div>
+                <div>
+                    <dt>Rol</dt>
+                    <dd>{{ usuario_objetivo.get_rol_display }}</dd>
+                </div>
+                <div>
+                    <dt>Teléfono</dt>
+                    <dd>{{ usuario_objetivo.telefono|default:"Sin dato" }}</dd>
+                </div>
+                <div>
+                    <dt>Alta</dt>
+                    <dd>{{ usuario_objetivo.fecha_alta|date:"d/m/Y H:i" }}</dd>
+                </div>
+                <div>
+                    <dt>Actualización</dt>
+                    <dd>{{ usuario_objetivo.fecha_actualizacion|date:"d/m/Y H:i" }}</dd>
+                </div>
+                <div>
+                    <dt>Cambio de clave</dt>
+                    <dd>{% if usuario_objetivo.debe_cambiar_password %}Pendiente{% else %}No requerido{% endif %}</dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+    <div class="col-12 col-xl-4">
+        <div class="content-panel h-100 detail-actions-panel">
+            <div class="panel-title">
+                <h2>Acciones</h2>
+            </div>
+            <p class="detail-action-copy">Gestioná el acceso sin perder el historial operativo asociado al usuario.</p>
+            <div class="quick-actions">
+                <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#cambiarPassword">
+                    <i class="bi bi-key"></i>Cambiar contraseña
+                </button>
+                {% if usuario_objetivo != request.user %}
+                    <form method="post" action="{% url 'usuarios:cambiar_estado' usuario_objetivo.pk %}" class="d-grid">
+                        {% csrf_token %}
+                        <button type="submit" class="btn {% if usuario_objetivo.activo %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                            {% if usuario_objetivo.activo %}
+                                <i class="bi bi-person-x"></i>Desactivar
+                            {% else %}
+                                <i class="bi bi-person-check"></i>Activar
+                            {% endif %}
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="cambiarPassword" tabindex="-1" aria-labelledby="cambiarPasswordLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="cambiarPasswordLabel">Cambiar contraseña</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" action="{% url 'usuarios:cambiar_password' usuario_objetivo.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="form-helper mb-3">
+                        <i class="bi bi-shield-lock"></i>
+                        <span>La nueva contraseña se aplica inmediatamente.</span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ formulario_password.password.id_for_label }}">{{ formulario_password.password.label }}</label>
+                        {{ formulario_password.password }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ formulario_password.confirmar_password.id_for_label }}">{{ formulario_password.confirmar_password.label }}</label>
+                        {{ formulario_password.confirmar_password }}
+                    </div>
+                    <div class="form-check form-switch app-switch">
+                        {{ formulario_password.debe_cambiar_password }}
+                        <label class="form-check-label" for="{{ formulario_password.debe_cambiar_password.id_for_label }}">{{ formulario_password.debe_cambiar_password.label }}</label>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

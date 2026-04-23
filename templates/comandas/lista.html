@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block titulo %}Comandas | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Comandas</h1>
+        <p>Seguimiento de consumo por mesa y estado de atención.</p>
+    </div>
+    <a href="{% url 'comandas:abrir' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Abrir comanda
+    </a>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="content-panel filter-panel mb-3">
+    <div class="filter-panel-header">
+        <div>
+            <strong>Filtros</strong>
+            <span>{{ comandas|length }} comandas encontradas</span>
+        </div>
+        {% if request.GET %}
+            <a href="{% url 'comandas:lista' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg me-1"></i>Limpiar
+            </a>
+        {% endif %}
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-lg-6">
+            <label for="q" class="form-label">Buscar</label>
+            <input type="search" class="form-control" id="q" name="q" value="{{ busqueda }}" placeholder="Mesa, mozo u observaciones">
+        </div>
+        <div class="col-12 col-lg-4">
+            <label for="estado" class="form-label">Estado</label>
+            <select class="form-select" id="estado" name="estado">
+                <option value="">Todos</option>
+                {% for valor, etiqueta in estados %}
+                    <option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-lg-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search me-1"></i>Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<section class="comanda-card-grid">
+    {% for comanda in comandas %}
+        <article class="comanda-list-card estado-{{ comanda.estado }}">
+            <header class="comanda-list-card-header">
+                <div>
+                    <span class="comanda-list-eyebrow">Comanda #{{ comanda.pk }}</span>
+                    <h2>Mesa {{ comanda.mesa.nombre }}</h2>
+                </div>
+                {% if comanda.estado == "abierta" %}
+                    <span class="badge text-bg-success">Abierta</span>
+                {% elif comanda.estado == "cerrada" %}
+                    <span class="badge text-bg-secondary">Cerrada</span>
+                {% else %}
+                    <span class="badge text-bg-danger">Anulada</span>
+                {% endif %}
+            </header>
+
+            <div class="comanda-list-total">
+                <span>Total</span>
+                <strong>$ {{ comanda.total }}</strong>
+            </div>
+
+            <dl class="comanda-list-meta">
+                <div>
+                    <dt><i class="bi bi-person"></i>Mozo</dt>
+                    <dd>{{ comanda.usuario.nombre_visible }}</dd>
+                </div>
+                <div>
+                    <dt><i class="bi bi-clock"></i>Apertura</dt>
+                    <dd>{{ comanda.fecha_apertura|date:"d/m/Y H:i" }}</dd>
+                </div>
+                <div>
+                    <dt><i class="bi bi-basket"></i>Ítems</dt>
+                    <dd>{{ comanda.cantidad_items }}</dd>
+                </div>
+            </dl>
+
+            {% if comanda.observaciones %}
+                <p class="comanda-list-note">
+                    <i class="bi bi-chat-left-text"></i>{{ comanda.observaciones }}
+                </p>
+            {% endif %}
+
+            <footer class="comanda-list-actions">
+                <a href="{% url 'comandas:detalle' comanda.pk %}" class="btn btn-outline-primary">
+                    <i class="bi bi-eye"></i><span>Ver detalle</span>
+                </a>
+                {% if comanda.esta_abierta %}
+                    <a href="{% url 'comandas:cocina' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-fire"></i><span>Cocina</span>
+                    </a>
+                {% elif comanda.estado == "cerrada" %}
+                    <a href="{% url 'comandas:ticket' comanda.pk %}" class="btn btn-outline-secondary" target="_blank" rel="noopener">
+                        <i class="bi bi-printer"></i><span>Ticket</span>
+                    </a>
+                {% endif %}
+            </footer>
+        </article>
+    {% empty %}
+        <div class="content-panel">
+            <div class="empty-state compact">
+                <i class="bi bi-receipt"></i>
+                <h3>No hay comandas para mostrar</h3>
+                <p>Abrí una comanda desde una mesa disponible para iniciar la atención.</p>
+            </div>
+        </div>
+    {% endfor %}
+</section>
+{% endblock %}

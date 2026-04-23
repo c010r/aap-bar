@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block titulo %}Reservas | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Reservas</h1>
+        <p>Agenda diaria de clientes, horarios y mesas asignadas.</p>
+    </div>
+    <a href="{% url 'reservas:crear' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Nueva reserva
+    </a>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="content-panel filter-panel mb-3">
+    <div class="filter-panel-header">
+        <div>
+            <strong>Filtros</strong>
+            <span>{{ reservas|length }} reservas encontradas</span>
+        </div>
+        {% if request.GET %}
+            <a href="{% url 'reservas:lista' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg me-1"></i>Limpiar
+            </a>
+        {% endif %}
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-lg-4">
+            <label for="q" class="form-label">Buscar</label>
+            <input type="search" class="form-control" id="q" name="q" value="{{ busqueda }}" placeholder="Cliente, teléfono o mesa">
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label for="fecha" class="form-label">Fecha</label>
+            <input type="date" class="form-control" id="fecha" name="fecha" value="{{ fecha }}">
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label for="estado" class="form-label">Estado</label>
+            <select class="form-select" id="estado" name="estado">
+                <option value="">Todos</option>
+                {% for valor, etiqueta in estados %}
+                    <option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-lg-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search me-1"></i>Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="content-panel list-panel">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle app-table">
+            <thead>
+                <tr>
+                    <th>Cliente</th>
+                    <th>Fecha y hora</th>
+                    <th>Personas</th>
+                    <th>Mesa</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reserva in reservas %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'reservas:detalle' reserva.pk %}" class="fw-semibold text-decoration-none">{{ reserva.nombre_cliente }}</a>
+                            <div class="text-muted small">{{ reserva.telefono }}</div>
+                        </td>
+                        <td>{{ reserva.fecha|date:"d/m/Y" }} {{ reserva.hora|time:"H:i" }}</td>
+                        <td>{{ reserva.cantidad_personas }}</td>
+                        <td>{% if reserva.mesa %}{{ reserva.mesa.nombre }}{% else %}<span class="text-muted">Sin asignar</span>{% endif %}</td>
+                        <td><span class="badge text-bg-light border">{{ reserva.get_estado_display }}</span></td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Acciones">
+                                <a href="{% url 'reservas:detalle' reserva.pk %}" class="btn btn-outline-secondary" title="Ver detalle">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'reservas:editar' reserva.pk %}" class="btn btn-outline-primary" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state compact">
+                                <i class="bi bi-calendar-check"></i>
+                                <h3>No hay reservas para mostrar</h3>
+                                <p>Probá otra fecha o cargá una nueva reserva.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% url 'core:dashboard' as url_dashboard %}
+{% url 'empleados:lista' as url_empleados %}
+{% url 'productos:lista' as url_productos %}
+{% url 'mesas:lista' as url_mesas %}
+{% url 'reservas:lista' as url_reservas %}
+{% url 'comandas:lista' as url_comandas %}
+{% url 'comandas:cocina' as url_cocina %}
+{% url 'caja:resumen' as url_caja %}
+{% url 'reportes:inicio' as url_reportes %}
+{% url 'core:configuracion' as url_configuracion %}
+{% url 'usuarios:lista' as url_usuarios %}
+
+<aside class="app-sidebar d-none d-lg-flex">
+    <div class="sidebar-brand">
+        <span><i class="bi bi-cup-hot"></i></span>
+        <div>
+            <strong>Resto Pub</strong>
+            <small>Operacion diaria</small>
+        </div>
+    </div>
+    <div class="sidebar-section">
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'core' and request.path == url_dashboard %}active{% endif %}" href="{{ url_dashboard }}">
+            <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'empleados' %}active{% endif %}" href="{{ url_empleados }}">
+            <i class="bi bi-people"></i><span>Empleados</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'productos' %}active{% endif %}" href="{{ url_productos }}">
+            <i class="bi bi-menu-button-wide"></i><span>Productos</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'mesas' %}active{% endif %}" href="{{ url_mesas }}">
+            <i class="bi bi-grid-3x3-gap"></i><span>Mesas</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'reservas' %}active{% endif %}" href="{{ url_reservas }}">
+            <i class="bi bi-calendar-check"></i><span>Reservas</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'comandas' and request.path != url_cocina %}active{% endif %}" href="{{ url_comandas }}">
+            <i class="bi bi-receipt"></i><span>Comandas</span>
+        </a>
+        <a class="sidebar-link {% if request.path == url_cocina %}active{% endif %}" href="{{ url_cocina }}">
+            <i class="bi bi-fire"></i><span>Cocina y bar</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'caja' %}active{% endif %}" href="{{ url_caja }}">
+            <i class="bi bi-cash-stack"></i><span>Caja</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'reportes' %}active{% endif %}" href="{{ url_reportes }}">
+            <i class="bi bi-bar-chart-line"></i><span>Reportes</span>
+        </a>
+        <a class="sidebar-link {% if request.resolver_match.namespace == 'usuarios' and request.path != '/perfil/' %}active{% endif %}" href="{{ url_usuarios }}">
+            <i class="bi bi-person-gear"></i><span>Usuarios</span>
+        </a>
+        <a class="sidebar-link {% if request.path == url_configuracion %}active{% endif %}" href="{{ url_configuracion }}">
+            <i class="bi bi-gear"></i><span>Configuración</span>
+        </a>
+    </div>
+</aside>
+
+<div class="offcanvas offcanvas-start" tabindex="-1" id="sidebarMovil" aria-labelledby="sidebarMovilLabel">
+    <div class="offcanvas-header">
+        <h5 class="offcanvas-title" id="sidebarMovilLabel">Menú</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+    </div>
+    <div class="offcanvas-body">
+        <nav class="sidebar-section movil">
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'core' and request.path == url_dashboard %}active{% endif %}" href="{{ url_dashboard }}">
+                <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'empleados' %}active{% endif %}" href="{{ url_empleados }}">
+                <i class="bi bi-people"></i><span>Empleados</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'productos' %}active{% endif %}" href="{{ url_productos }}">
+                <i class="bi bi-menu-button-wide"></i><span>Productos</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'mesas' %}active{% endif %}" href="{{ url_mesas }}">
+                <i class="bi bi-grid-3x3-gap"></i><span>Mesas</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'reservas' %}active{% endif %}" href="{{ url_reservas }}">
+                <i class="bi bi-calendar-check"></i><span>Reservas</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'comandas' and request.path != url_cocina %}active{% endif %}" href="{{ url_comandas }}">
+                <i class="bi bi-receipt"></i><span>Comandas</span>
+            </a>
+            <a class="sidebar-link {% if request.path == url_cocina %}active{% endif %}" href="{{ url_cocina }}">
+                <i class="bi bi-fire"></i><span>Cocina y bar</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'caja' %}active{% endif %}" href="{{ url_caja }}">
+                <i class="bi bi-cash-stack"></i><span>Caja</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'reportes' %}active{% endif %}" href="{{ url_reportes }}">
+                <i class="bi bi-bar-chart-line"></i><span>Reportes</span>
+            </a>
+            <a class="sidebar-link {% if request.resolver_match.namespace == 'usuarios' and request.path != '/perfil/' %}active{% endif %}" href="{{ url_usuarios }}">
+                <i class="bi bi-person-gear"></i><span>Usuarios</span>
+            </a>
+            <a class="sidebar-link {% if request.path == url_configuracion %}active{% endif %}" href="{{ url_configuracion }}">
+                <i class="bi bi-gear"></i><span>Configuración</span>
+            </a>
+        </nav>
+    </div>
+</div>

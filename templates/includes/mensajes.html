@@ -1,0 +1,21 @@
+{% if messages %}
+    <div class="mensajes-flash container-fluid px-3 px-lg-4 pt-3" aria-live="polite" aria-atomic="true">
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm app-alert" role="alert">
+                <span class="app-alert-icon" aria-hidden="true">
+                    {% if message.tags == "success" %}
+                        <i class="bi bi-check-circle-fill"></i>
+                    {% elif message.tags == "danger" or message.tags == "error" %}
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                    {% elif message.tags == "warning" %}
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                    {% else %}
+                        <i class="bi bi-info-circle-fill"></i>
+                    {% endif %}
+                </span>
+                <span>{{ message }}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

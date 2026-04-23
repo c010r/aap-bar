@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+
+{% block titulo %}Comanda #{{ comanda.pk }} | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Comanda #{{ comanda.pk }}</h1>
+        <p>Mesa {{ comanda.mesa.nombre }} · {{ comanda.usuario.nombre_visible }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'comandas:lista' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+        {% if comanda.esta_abierta %}
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#cerrarComanda">
+                <i class="bi bi-check2-circle me-1"></i>Cerrar
+            </button>
+        {% else %}
+            <a href="{% url 'comandas:ticket' comanda.pk %}" class="btn btn-primary" target="_blank" rel="noopener">
+                <i class="bi bi-printer me-1"></i>Ticket
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<section class="comanda-hero mb-3 estado-{{ comanda.estado }}">
+    <div>
+        <span class="comanda-eyebrow">Mesa {{ comanda.mesa.nombre }}</span>
+        <strong>$ {{ comanda.total }}</strong>
+        <span>{{ comanda.cantidad_items }} items cargados</span>
+    </div>
+    <div class="comanda-hero-meta">
+        <span><i class="bi bi-person"></i>{{ comanda.usuario.nombre_visible }}</span>
+        <span><i class="bi bi-clock"></i>{{ comanda.fecha_apertura|date:"d/m/Y H:i" }}</span>
+        <span><i class="bi bi-circle-fill"></i>{{ comanda.get_estado_display }}</span>
+    </div>
+</section>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-8">
+        <div class="content-panel">
+            <div class="panel-title">
+                <h2>Productos</h2>
+                {% if comanda.estado == "abierta" %}
+                    <span class="badge text-bg-success">Abierta</span>
+                {% elif comanda.estado == "cerrada" %}
+                    <span class="badge text-bg-secondary">Cerrada</span>
+                {% else %}
+                    <span class="badge text-bg-danger">Anulada</span>
+                {% endif %}
+            </div>
+
+            {% if comanda.esta_abierta %}
+                <form method="post" action="{% url 'comandas:agregar_detalle' comanda.pk %}" class="add-item-panel row g-2 align-items-end mb-3">
+                    {% csrf_token %}
+                    <div class="col-12 col-lg-5">
+                        <label class="form-label" for="{{ formulario_detalle.producto.id_for_label }}">{{ formulario_detalle.producto.label }}</label>
+                        {{ formulario_detalle.producto }}
+                    </div>
+                    <div class="col-6 col-lg-2">
+                        <label class="form-label" for="{{ formulario_detalle.cantidad.id_for_label }}">{{ formulario_detalle.cantidad.label }}</label>
+                        {{ formulario_detalle.cantidad }}
+                    </div>
+                    <div class="col-12 col-lg-3">
+                        <label class="form-label" for="{{ formulario_detalle.observaciones.id_for_label }}">{{ formulario_detalle.observaciones.label }}</label>
+                        {{ formulario_detalle.observaciones }}
+                    </div>
+                    <div class="col-6 col-lg-2 d-grid">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i>Agregar
+                        </button>
+                    </div>
+                </form>
+            {% endif %}
+
+            <div class="table-responsive comanda-items-table">
+                <table class="table table-hover align-middle app-table">
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th class="text-end">Precio</th>
+                            <th>Cantidad</th>
+                            <th>Estado</th>
+                            <th>Observaciones</th>
+                            <th class="text-end">Subtotal</th>
+                            {% if comanda.esta_abierta %}<th class="text-end">Acciones</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for detalle in comanda.detalles.all %}
+                            <tr>
+                                <td class="comanda-item-main">
+                                    <div class="fw-semibold">{{ detalle.producto.nombre }}</div>
+                                    <div class="text-muted small">{{ detalle.producto.categoria.nombre }}</div>
+                                    {% if comanda.esta_abierta %}
+                                        <form id="editarDetalle{{ detalle.pk }}" method="post" action="{% url 'comandas:editar_detalle' detalle.pk %}">
+                                            {% csrf_token %}
+                                        </form>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">$ {{ detalle.precio_unitario }}</td>
+                                {% if comanda.esta_abierta %}
+                                    <td class="comanda-qty-cell">
+                                        <input form="editarDetalle{{ detalle.pk }}" type="number" class="form-control form-control-sm" name="cantidad" value="{{ detalle.cantidad }}" min="1" step="1" aria-label="Cantidad">
+                                    </td>
+                                    <td>
+                                        <span class="badge kitchen-state estado-{{ detalle.estado_preparacion }}">{{ detalle.get_estado_preparacion_display }}</span>
+                                        {% if detalle.esta_demorado %}
+                                            <span class="badge text-bg-danger mt-1 d-inline-flex align-items-center gap-1">
+                                                <i class="bi bi-alarm"></i>Demorado
+                                            </span>
+                                        {% endif %}
+                                        <div class="item-state-actions mt-2" role="group" aria-label="Estado del item">
+                                            <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="siguiente" value="detalle">
+                                                <input type="hidden" name="estado_preparacion" value="preparando">
+                                                <button type="submit" class="btn btn-sm btn-outline-warning" title="Preparando"><i class="bi bi-hourglass-split"></i><span>Prep.</span></button>
+                                            </form>
+                                            <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="siguiente" value="detalle">
+                                                <input type="hidden" name="estado_preparacion" value="listo">
+                                                <button type="submit" class="btn btn-sm btn-outline-success" title="Listo"><i class="bi bi-check2-circle"></i><span>Listo</span></button>
+                                            </form>
+                                            <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="siguiente" value="detalle">
+                                                <input type="hidden" name="estado_preparacion" value="entregado">
+                                                <button type="submit" class="btn btn-sm btn-outline-primary" title="Entregado"><i class="bi bi-bag-check"></i><span>Ent.</span></button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <input form="editarDetalle{{ detalle.pk }}" type="text" class="form-control form-control-sm" name="observaciones" value="{{ detalle.observaciones }}" aria-label="Observaciones">
+                                    </td>
+                                    <td class="text-end">$ {{ detalle.subtotal }}</td>
+                                    <td class="text-end">
+                                        <div class="item-row-actions" role="group" aria-label="Acciones del item">
+                                            <button form="editarDetalle{{ detalle.pk }}" type="submit" class="btn btn-sm btn-outline-primary" title="Guardar">
+                                                <i class="bi bi-check2"></i><span>Guardar</span>
+                                            </button>
+                                            <form method="post" action="{% url 'comandas:eliminar_detalle' detalle.pk %}" class="d-inline">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar">
+                                                    <i class="bi bi-trash"></i><span>Quitar</span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                {% else %}
+                                    <td>{{ detalle.cantidad }}</td>
+                                    <td>
+                                        <span class="badge kitchen-state estado-{{ detalle.estado_preparacion }}">{{ detalle.get_estado_preparacion_display }}</span>
+                                        {% if detalle.esta_demorado %}
+                                            <span class="badge text-bg-danger mt-1 d-inline-flex align-items-center gap-1">
+                                                <i class="bi bi-alarm"></i>Demorado
+                                            </span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ detalle.observaciones|default:"-" }}</td>
+                                    <td class="text-end">$ {{ detalle.subtotal }}</td>
+                                {% endif %}
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="{% if comanda.esta_abierta %}7{% else %}6{% endif %}">
+                                    <div class="empty-state compact">
+                                        <i class="bi bi-basket"></i>
+                                        <h3>Sin productos cargados</h3>
+                                        <p>Agregá productos disponibles para poder cerrar la comanda.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="comanda-items-mobile">
+                {% for detalle in comanda.detalles.all %}
+                    <article class="comanda-item-card estado-{{ detalle.estado_preparacion }}">
+                        <header>
+                            <div>
+                                <strong>{{ detalle.cantidad }}x {{ detalle.producto.nombre }}</strong>
+                                <span>{{ detalle.producto.categoria.nombre }}</span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge kitchen-state estado-{{ detalle.estado_preparacion }}">{{ detalle.get_estado_preparacion_display }}</span>
+                                <strong class="d-block mt-1">$ {{ detalle.subtotal }}</strong>
+                            </div>
+                        </header>
+                        {% if detalle.esta_demorado %}
+                            <div class="kitchen-delay">
+                                <i class="bi bi-exclamation-triangle me-1"></i>Demorado
+                            </div>
+                        {% endif %}
+                        {% if detalle.observaciones %}
+                            <p>{{ detalle.observaciones }}</p>
+                        {% endif %}
+                        {% if comanda.esta_abierta %}
+                            <form id="editarDetalleMobile{{ detalle.pk }}" method="post" action="{% url 'comandas:editar_detalle' detalle.pk %}" class="mobile-edit-row">
+                                {% csrf_token %}
+                                <label>
+                                    <span>Cantidad</span>
+                                    <input type="number" class="form-control form-control-sm" name="cantidad" value="{{ detalle.cantidad }}" min="1" step="1">
+                                </label>
+                                <label>
+                                    <span>Observaciones</span>
+                                    <input type="text" class="form-control form-control-sm" name="observaciones" value="{{ detalle.observaciones }}">
+                                </label>
+                            </form>
+                            <div class="item-state-actions">
+                                <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="siguiente" value="detalle">
+                                    <input type="hidden" name="estado_preparacion" value="preparando">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning"><i class="bi bi-hourglass-split"></i><span>Prep.</span></button>
+                                </form>
+                                <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="siguiente" value="detalle">
+                                    <input type="hidden" name="estado_preparacion" value="listo">
+                                    <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-check2-circle"></i><span>Listo</span></button>
+                                </form>
+                                <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="siguiente" value="detalle">
+                                    <input type="hidden" name="estado_preparacion" value="entregado">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary"><i class="bi bi-bag-check"></i><span>Ent.</span></button>
+                                </form>
+                            </div>
+                            <div class="item-row-actions">
+                                <button form="editarDetalleMobile{{ detalle.pk }}" type="submit" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-check2"></i><span>Guardar</span>
+                                </button>
+                                <form method="post" action="{% url 'comandas:eliminar_detalle' detalle.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-trash"></i><span>Quitar</span>
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </article>
+                {% empty %}
+                    <div class="empty-state compact">
+                        <i class="bi bi-basket"></i>
+                        <h3>Sin productos cargados</h3>
+                        <p>Agregá productos disponibles para poder cerrar la comanda.</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+        <div class="content-panel sticky-summary">
+            <div class="panel-title">
+                <h2>Resumen</h2>
+            </div>
+            <dl class="detail-grid summary-grid">
+                <div>
+                    <dt>Mesa</dt>
+                    <dd>{{ comanda.mesa.nombre }}</dd>
+                </div>
+                <div>
+                    <dt>Ítems</dt>
+                    <dd>{{ comanda.cantidad_items }}</dd>
+                </div>
+                <div>
+                    <dt>Apertura</dt>
+                    <dd>{{ comanda.fecha_apertura|date:"d/m/Y H:i" }}</dd>
+                </div>
+                <div>
+                    <dt>Cierre</dt>
+                    <dd>{% if comanda.fecha_cierre %}{{ comanda.fecha_cierre|date:"d/m/Y H:i" }}{% else %}-{% endif %}</dd>
+                </div>
+            </dl>
+            <div class="comanda-total">
+                <span>Total</span>
+                <strong>$ {{ comanda.total }}</strong>
+            </div>
+            {% if comanda.observaciones %}
+                <div class="mt-3">
+                    <h2 class="detail-subtitle">Observaciones</h2>
+                    <p class="text-muted mb-0">{{ comanda.observaciones }}</p>
+                </div>
+            {% endif %}
+            {% if comanda.esta_abierta %}
+                <div class="quick-actions mt-3">
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#cerrarComanda">
+                        <i class="bi bi-check2-circle"></i>Cerrar comanda
+                    </button>
+                    {% if request.user.rol == "administrador" or request.user.rol == "supervisor" %}
+                        <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#anularComanda">
+                            <i class="bi bi-x-circle"></i>Anular comanda
+                        </button>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="quick-actions mt-3">
+                    <a href="{% url 'comandas:ticket' comanda.pk %}" class="btn btn-outline-primary" target="_blank" rel="noopener">
+                        <i class="bi bi-printer"></i>Imprimir ticket
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if comanda.esta_abierta %}
+<div class="modal fade" id="cerrarComanda" tabindex="-1" aria-labelledby="cerrarComandaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="cerrarComandaLabel">Cerrar comanda</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Confirmás cerrar la comanda #{{ comanda.pk }} por un total de <strong>$ {{ comanda.total }}</strong>?</p>
+                <label class="form-label" for="medioPagoCierre">Medio de pago</label>
+                <select class="form-select" id="medioPagoCierre" name="medio_pago" form="formCerrarComanda">
+                    {% for valor, etiqueta in medios_pago %}
+                        <option value="{{ valor }}">{{ etiqueta }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="post" action="{% url 'comandas:cerrar' comanda.pk %}" id="formCerrarComanda">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">Cerrar comanda</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if request.user.rol == "administrador" or request.user.rol == "supervisor" %}
+<div class="modal fade" id="anularComanda" tabindex="-1" aria-labelledby="anularComandaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="anularComandaLabel">Anular comanda</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                ¿Confirmás anular la comanda #{{ comanda.pk }}? La mesa volverá a quedar libre.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <form method="post" action="{% url 'comandas:anular' comanda.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">Anular</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

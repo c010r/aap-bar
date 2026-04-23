@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block titulo %}Mesas | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Mesas</h1>
+        <p>Panel visual de disponibilidad y operación del salón.</p>
+    </div>
+    {% if request.user.rol == "administrador" or request.user.rol == "supervisor" %}
+        <a href="{% url 'mesas:crear' %}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Nueva mesa
+        </a>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block contenido %}
+<section class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+        <article class="status-card libre">
+            <span>Libres</span>
+            <strong>{{ resumen.libre|default:0 }}</strong>
+        </article>
+    </div>
+    <div class="col-6 col-lg-3">
+        <article class="status-card ocupada">
+            <span>Ocupadas</span>
+            <strong>{{ resumen.ocupada|default:0 }}</strong>
+        </article>
+    </div>
+    <div class="col-6 col-lg-3">
+        <article class="status-card reservada">
+            <span>Reservadas</span>
+            <strong>{{ resumen.reservada|default:0 }}</strong>
+        </article>
+    </div>
+    <div class="col-6 col-lg-3">
+        <article class="status-card inactiva">
+            <span>Inactivas</span>
+            <strong>{{ resumen.inactiva|default:0 }}</strong>
+        </article>
+    </div>
+</section>
+
+<div class="content-panel filter-panel mb-3">
+    <div class="filter-panel-header">
+        <div>
+            <strong>Filtros</strong>
+            <span>{{ mesas|length }} mesas encontradas</span>
+        </div>
+        {% if request.GET %}
+            <a href="{% url 'mesas:lista' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg me-1"></i>Limpiar
+            </a>
+        {% endif %}
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-5">
+            <label for="estado" class="form-label">Estado</label>
+            <select class="form-select" id="estado" name="estado">
+                <option value="">Todos</option>
+                {% for valor, etiqueta in estados %}
+                    <option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-5">
+            <label for="sector" class="form-label">Sector</label>
+            <select class="form-select" id="sector" name="sector">
+                <option value="">Todos</option>
+                {% for opcion in sectores %}
+                    <option value="{{ opcion }}" {% if sector == opcion %}selected{% endif %}>{{ opcion }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search me-1"></i>Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<section class="mesa-grid">
+    {% for mesa in mesas %}
+        <article class="mesa-card estado-{{ mesa.estado }}">
+            <div class="mesa-card-header">
+                <div>
+                    <h2>{{ mesa.nombre }}</h2>
+                    <span>{{ mesa.sector|default:"Sin sector" }}</span>
+                </div>
+                <span class="mesa-badge">{{ mesa.get_estado_display }}</span>
+            </div>
+            <div class="mesa-card-body">
+                <div>
+                    <i class="bi bi-people"></i>
+                    <strong>{{ mesa.capacidad }}</strong>
+                    <span>personas</span>
+                </div>
+                <div>
+                    <i class="bi bi-power"></i>
+                    <strong>{% if mesa.activa %}Activa{% else %}Inactiva{% endif %}</strong>
+                    <span>estado</span>
+                </div>
+            </div>
+            <div class="mesa-card-actions">
+                <a href="{% url 'mesas:detalle' mesa.pk %}" class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-eye me-1"></i>Ver
+                </a>
+                {% if mesa.activa and mesa.estado != "ocupada" and mesa.estado != "inactiva" %}
+                    <a href="{% url 'comandas:abrir' %}?mesa={{ mesa.pk }}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-receipt me-1"></i>Abrir
+                    </a>
+                {% endif %}
+                <form method="post" action="{% url 'mesas:cambiar_estado' mesa.pk %}" class="mesa-state-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="siguiente" value="{{ request.get_full_path }}">
+                    <select class="form-select form-select-sm" name="estado" aria-label="Cambiar estado">
+                        {% for valor, etiqueta in estados %}
+                            <option value="{{ valor }}" {% if mesa.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-primary" title="Actualizar estado">
+                        <i class="bi bi-check2"></i>
+                    </button>
+                </form>
+            </div>
+        </article>
+    {% empty %}
+        <div class="content-panel">
+            <div class="empty-state compact">
+                <i class="bi bi-grid-3x3-gap"></i>
+                <h3>No hay mesas para mostrar</h3>
+                <p>Creá la primera mesa o ajustá los filtros del panel.</p>
+            </div>
+        </div>
+    {% endfor %}
+</section>
+{% endblock %}

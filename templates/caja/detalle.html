@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+
+{% block titulo %}Caja {{ caja.fecha|date:"d/m/Y" }} | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Caja {{ caja.fecha|date:"d/m/Y" }}</h1>
+        <p>{{ caja.usuario_apertura.nombre_visible }} · {{ caja.fecha_apertura|date:"d/m/Y H:i" }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'caja:resumen' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+        <a href="{% url 'caja:exportar_csv' caja.pk %}" class="btn btn-outline-primary">
+            <i class="bi bi-filetype-csv me-1"></i>CSV
+        </a>
+        <a href="{% url 'caja:imprimir' caja.pk %}" class="btn btn-outline-primary" target="_blank" rel="noopener">
+            <i class="bi bi-printer me-1"></i>Imprimir
+        </a>
+        {% if caja.esta_abierta %}
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#registrarMovimiento">
+                <i class="bi bi-plus-lg me-1"></i>Movimiento
+            </button>
+            <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#cerrarCaja">
+                <i class="bi bi-check2-circle me-1"></i>Cerrar caja
+            </button>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<section class="row g-3 mb-3">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="kpi-card border-primary">
+            <div class="kpi-icon text-primary"><i class="bi bi-wallet2"></i></div>
+            <div><span>Monto inicial</span><strong>$ {{ caja.monto_inicial }}</strong></div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="kpi-card border-success">
+            <div class="kpi-icon text-success"><i class="bi bi-arrow-down-circle"></i></div>
+            <div><span>Ingresos</span><strong>$ {{ caja.total_ingresos }}</strong></div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="kpi-card border-danger">
+            <div class="kpi-icon text-danger"><i class="bi bi-arrow-up-circle"></i></div>
+            <div><span>Egresos</span><strong>$ {{ caja.total_egresos }}</strong></div>
+        </article>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <article class="kpi-card border-info">
+            <div class="kpi-icon text-info"><i class="bi bi-calculator"></i></div>
+            <div><span>Saldo teórico</span><strong>$ {{ caja.saldo_teorico }}</strong></div>
+        </article>
+    </div>
+</section>
+
+<div class="row g-3">
+    <div class="col-12 col-xl-8">
+        <div class="content-panel">
+            <div class="panel-title">
+                <h2>Movimientos</h2>
+                {% if caja.estado == "abierta" %}
+                    <span class="badge text-bg-success">Abierta</span>
+                {% else %}
+                    <span class="badge text-bg-secondary">Cerrada</span>
+                {% endif %}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Concepto</th>
+                            <th>Medio</th>
+                            <th>Usuario</th>
+                            <th class="text-end">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for movimiento in caja.movimientos.all %}
+                            <tr>
+                                <td>{{ movimiento.fecha_hora|date:"d/m/Y H:i" }}</td>
+                                <td>
+                                    {% if movimiento.tipo == "ingreso" %}
+                                        <span class="badge text-bg-success">Ingreso</span>
+                                    {% else %}
+                                        <span class="badge text-bg-danger">Egreso</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">{{ movimiento.concepto }}</div>
+                                    {% if movimiento.comanda %}
+                                        <a href="{% url 'comandas:detalle' movimiento.comanda.pk %}" class="small text-decoration-none">Comanda #{{ movimiento.comanda.pk }}</a>
+                                    {% endif %}
+                                    {% if movimiento.observaciones %}
+                                        <div class="text-muted small">{{ movimiento.observaciones }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>{{ movimiento.get_medio_pago_display }}</td>
+                                <td>{{ movimiento.usuario.nombre_visible }}</td>
+                                <td class="text-end">$ {{ movimiento.monto }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6">
+                                    <div class="empty-state compact">
+                                        <i class="bi bi-list-check"></i>
+                                        <h3>Sin movimientos registrados</h3>
+                                        <p>Registrá ingresos o egresos para actualizar el saldo del día.</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-xl-4">
+        <div class="content-panel sticky-summary">
+            <div class="panel-title">
+                <h2>Cierre</h2>
+            </div>
+            <dl class="detail-grid summary-grid">
+                <div>
+                    <dt>Estado</dt>
+                    <dd>{{ caja.get_estado_display }}</dd>
+                </div>
+                <div>
+                    <dt>Monto final</dt>
+                    <dd>{% if caja.monto_final != None %}$ {{ caja.monto_final }}{% else %}-{% endif %}</dd>
+                </div>
+                <div>
+                    <dt>Diferencia</dt>
+                    <dd>{% if caja.diferencia_cierre != None %}$ {{ caja.diferencia_cierre }}{% else %}-{% endif %}</dd>
+                </div>
+                <div>
+                    <dt>Usuario cierre</dt>
+                    <dd>{% if caja.usuario_cierre %}{{ caja.usuario_cierre.nombre_visible }}{% else %}-{% endif %}</dd>
+                </div>
+            </dl>
+            {% if caja.observaciones %}
+                <div class="mt-3">
+                    <h2 class="detail-subtitle">Observaciones</h2>
+                    <p class="text-muted mb-0">{{ caja.observaciones|linebreaksbr }}</p>
+                </div>
+            {% endif %}
+            <div class="mt-3">
+                <h2 class="detail-subtitle">Totales por medio</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle app-table">
+                        <thead>
+                            <tr>
+                                <th>Medio</th>
+                                <th class="text-end">Ingresos</th>
+                                <th class="text-end">Egresos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fila in resumen_medios %}
+                                <tr>
+                                    <td>{{ fila.etiqueta }}</td>
+                                    <td class="text-end">$ {{ fila.ingresos }}</td>
+                                    <td class="text-end">$ {{ fila.egresos }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="3" class="text-muted">Sin movimientos.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if caja.esta_abierta %}
+<div class="modal fade" id="registrarMovimiento" tabindex="-1" aria-labelledby="registrarMovimientoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="registrarMovimientoLabel">Registrar movimiento</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" action="{% url 'caja:movimiento' caja.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="{{ formulario_movimiento.tipo.id_for_label }}">{{ formulario_movimiento.tipo.label }}</label>
+                            {{ formulario_movimiento.tipo }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="{{ formulario_movimiento.medio_pago.id_for_label }}">{{ formulario_movimiento.medio_pago.label }}</label>
+                            {{ formulario_movimiento.medio_pago }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="{{ formulario_movimiento.monto.id_for_label }}">{{ formulario_movimiento.monto.label }}</label>
+                            {{ formulario_movimiento.monto }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ formulario_movimiento.concepto.id_for_label }}">{{ formulario_movimiento.concepto.label }}</label>
+                            {{ formulario_movimiento.concepto }}
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="{{ formulario_movimiento.observaciones.id_for_label }}">{{ formulario_movimiento.observaciones.label }}</label>
+                            {{ formulario_movimiento.observaciones }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="cerrarCaja" tabindex="-1" aria-labelledby="cerrarCajaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="cerrarCajaLabel">Cerrar caja</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form method="post" action="{% url 'caja:cierre' caja.pk %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="alert alert-info py-2">
+                        Saldo teórico: <strong>$ {{ caja.saldo_teorico }}</strong>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ formulario_cierre.monto_final.id_for_label }}">{{ formulario_cierre.monto_final.label }}</label>
+                        {{ formulario_cierre.monto_final }}
+                    </div>
+                    <div>
+                        <label class="form-label" for="{{ formulario_cierre.observaciones.id_for_label }}">{{ formulario_cierre.observaciones.label }}</label>
+                        {{ formulario_cierre.observaciones }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Cerrar caja</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

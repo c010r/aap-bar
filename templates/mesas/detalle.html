@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block titulo %}Mesa {{ mesa.nombre }} | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Mesa {{ mesa.nombre }}</h1>
+        <p>{{ mesa.sector|default:"Sin sector" }} · capacidad para {{ mesa.capacidad }} personas</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'mesas:lista' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Volver
+        </a>
+        {% if request.user.rol == "administrador" or request.user.rol == "supervisor" %}
+            <a href="{% url 'mesas:editar' mesa.pk %}" class="btn btn-primary">
+                <i class="bi bi-pencil me-1"></i>Editar
+            </a>
+        {% endif %}
+        {% if mesa.activa and mesa.estado != "ocupada" and mesa.estado != "inactiva" %}
+            <a href="{% url 'comandas:abrir' %}?mesa={{ mesa.pk }}" class="btn btn-success">
+                <i class="bi bi-receipt me-1"></i>Abrir comanda
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="row g-3">
+    <div class="col-12 col-xl-5">
+        <div class="content-panel h-100 mesa-operations-panel">
+            <div class="mesa-detail estado-{{ mesa.estado }}">
+                <span class="mesa-badge">{{ mesa.get_estado_display }}</span>
+                <strong>{{ mesa.nombre }}</strong>
+                <p>{{ mesa.capacidad }} personas · {{ mesa.sector|default:"Sin sector" }}</p>
+            </div>
+            <form method="post" action="{% url 'mesas:cambiar_estado' mesa.pk %}" class="row g-2 mt-3">
+                {% csrf_token %}
+                <div class="col-12">
+                    <label class="form-label mb-1" for="{{ formulario_estado.estado.id_for_label }}">Estado de la mesa</label>
+                </div>
+                <div class="col-12 col-md-8">
+                    {{ formulario_estado.estado }}
+                </div>
+                <div class="col-12 col-md-4 d-grid">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check2 me-1"></i>Cambiar
+                    </button>
+                </div>
+            </form>
+            {% if mesa.activa and mesa.estado != "ocupada" and mesa.estado != "inactiva" %}
+                <div class="quick-actions mt-3">
+                    <a href="{% url 'comandas:abrir' %}?mesa={{ mesa.pk }}" class="btn btn-success">
+                        <i class="bi bi-receipt"></i>Abrir comanda para esta mesa
+                    </a>
+                </div>
+            {% endif %}
+            {% if request.user.rol == "administrador" or request.user.rol == "supervisor" %}
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    {% if mesa.activa %}
+                        <form method="post" action="{% url 'mesas:desactivar' mesa.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger">
+                                <i class="bi bi-x-circle me-1"></i>Desactivar
+                            </button>
+                        </form>
+                    {% else %}
+                        <form method="post" action="{% url 'mesas:activar' mesa.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-success">
+                                <i class="bi bi-check-circle me-1"></i>Reactivar
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endif %}
+            <div class="qr-section mt-4">
+                <div class="panel-title">
+                    <h2>QR del menú</h2>
+                    <a href="{{ url_menu_mesa }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-box-arrow-up-right me-1"></i>Abrir
+                    </a>
+                </div>
+                <div class="qr-preview compact-qr">
+                    <img src="{% url 'mesas:qr_menu' mesa.pk %}" alt="QR del menú para mesa {{ mesa.nombre }}">
+                    <div>
+                        <strong>{{ url_menu_mesa }}</strong>
+                        <p>Este código abre el menú público identificando esta mesa.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-xl-7">
+        <div class="content-panel h-100">
+            <div class="panel-title">
+                <h2>Reservas recientes</h2>
+                <a href="{% url 'reservas:crear' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-lg me-1"></i>Nueva reserva
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle app-table">
+                    <thead>
+                        <tr>
+                            <th>Cliente</th>
+                            <th>Fecha</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reserva in reservas %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'reservas:detalle' reserva.pk %}" class="fw-semibold text-decoration-none">{{ reserva.nombre_cliente }}</a>
+                                    <div class="text-muted small">{{ reserva.cantidad_personas }} personas</div>
+                                </td>
+                                <td>{{ reserva.fecha|date:"d/m/Y" }} {{ reserva.hora|time:"H:i" }}</td>
+                                <td><span class="badge text-bg-light border">{{ reserva.get_estado_display }}</span></td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="3">
+                                    <div class="report-empty">
+                                        <i class="bi bi-calendar-check"></i>
+                                        <span>Sin reservas asociadas.</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

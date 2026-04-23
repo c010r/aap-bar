@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block titulo %}Empleados | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Empleados</h1>
+        <p>Gestión del personal operativo y administrativo.</p>
+    </div>
+    <a href="{% url 'empleados:crear' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Nuevo empleado
+    </a>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="content-panel filter-panel mb-3">
+    <div class="filter-panel-header">
+        <div>
+            <strong>Filtros</strong>
+            <span>{{ empleados|length }} empleados encontrados</span>
+        </div>
+        {% if request.GET %}
+            <a href="{% url 'empleados:lista' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg me-1"></i>Limpiar
+            </a>
+        {% endif %}
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-lg-5">
+            <label for="q" class="form-label">Buscar</label>
+            <input type="search" class="form-control" id="q" name="q" value="{{ busqueda }}" placeholder="Cédula, nombre, email o teléfono">
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label for="cargo" class="form-label">Cargo</label>
+            <select class="form-select" id="cargo" name="cargo">
+                <option value="">Todos</option>
+                {% for valor, etiqueta in cargos %}
+                    <option value="{{ valor }}" {% if cargo == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label for="estado" class="form-label">Estado</label>
+            <select class="form-select" id="estado" name="estado">
+                <option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option>
+                <option value="inactivos" {% if estado == "inactivos" %}selected{% endif %}>Inactivos</option>
+                <option value="todos" {% if estado == "todos" %}selected{% endif %}>Todos</option>
+            </select>
+        </div>
+        <div class="col-12 col-lg-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search me-1"></i>Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="content-panel list-panel">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle app-table">
+            <thead>
+                <tr>
+                    <th>Empleado</th>
+                    <th>Cédula</th>
+                    <th>Cargo</th>
+                    <th>Contacto</th>
+                    <th>Acceso</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for empleado in empleados %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ empleado.nombre_completo }}</div>
+                            <div class="text-muted small">Ingreso: {{ empleado.fecha_ingreso|date:"d/m/Y" }}</div>
+                        </td>
+                        <td>{{ empleado.cedula }}</td>
+                        <td>{{ empleado.get_cargo_display }}</td>
+                        <td>
+                            {% if empleado.email %}
+                                <div>{{ empleado.email }}</div>
+                            {% endif %}
+                            {% if empleado.telefono %}
+                                <div class="text-muted small">{{ empleado.telefono }}</div>
+                            {% endif %}
+                            {% if not empleado.email and not empleado.telefono %}
+                                <span class="text-muted">Sin datos</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if empleado.puede_acceder_al_sistema %}
+                                <span class="badge text-bg-success">Habilitado</span>
+                            {% else %}
+                                <span class="badge text-bg-light border">Sin acceso</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if empleado.activo %}
+                                <span class="badge text-bg-success">Activo</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Inactivo</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Acciones">
+                                <a href="{% url 'empleados:detalle' empleado.pk %}" class="btn btn-outline-secondary" title="Ver detalle">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'empleados:editar' empleado.pk %}" class="btn btn-outline-primary" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                {% if empleado.activo %}
+                                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#desactivarEmpleado{{ empleado.pk }}" title="Desactivar">
+                                        <i class="bi bi-person-dash"></i>
+                                    </button>
+                                {% else %}
+                                    <form method="post" action="{% url 'empleados:activar' empleado.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-success" title="Reactivar">
+                                            <i class="bi bi-person-check"></i>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state compact">
+                                <i class="bi bi-people"></i>
+                                <h3>No hay empleados para mostrar</h3>
+                                <p>Probá ajustar los filtros o crear el primer empleado.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% for empleado in empleados %}
+    {% if empleado.activo %}
+        <div class="modal fade" id="desactivarEmpleado{{ empleado.pk }}" tabindex="-1" aria-labelledby="desactivarEmpleadoLabel{{ empleado.pk }}" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="desactivarEmpleadoLabel{{ empleado.pk }}">Desactivar empleado</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        ¿Confirmás desactivar a <strong>{{ empleado.nombre_completo }}</strong>? También se quitará su acceso al sistema si lo tenía.
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <form method="post" action="{% url 'empleados:desactivar' empleado.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">Desactivar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endfor %}
+{% endblock %}

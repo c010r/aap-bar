@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block titulo %}Usuarios | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Usuarios</h1>
+        <p>Gestión de accesos y roles del sistema.</p>
+    </div>
+    <a href="{% url 'usuarios:crear' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Nuevo usuario
+    </a>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<div class="content-panel filter-panel mb-3">
+    <div class="filter-panel-header">
+        <div>
+            <strong>Filtros</strong>
+            <span>{{ usuarios|length }} usuarios encontrados</span>
+        </div>
+        {% if request.GET %}
+            <a href="{% url 'usuarios:lista' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-lg me-1"></i>Limpiar
+            </a>
+        {% endif %}
+    </div>
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-lg-5">
+            <label for="q" class="form-label">Buscar</label>
+            <input type="search" class="form-control" id="q" name="q" value="{{ busqueda }}" placeholder="Nombre, email o teléfono">
+        </div>
+        <div class="col-12 col-md-4 col-lg-3">
+            <label for="rol" class="form-label">Rol</label>
+            <select class="form-select" id="rol" name="rol">
+                <option value="">Todos</option>
+                {% for valor, etiqueta in roles %}
+                    <option value="{{ valor }}" {% if rol == valor %}selected{% endif %}>{{ etiqueta }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-4 col-lg-2">
+            <label for="estado" class="form-label">Estado</label>
+            <select class="form-select" id="estado" name="estado">
+                <option value="activos" {% if estado == "activos" %}selected{% endif %}>Activos</option>
+                <option value="inactivos" {% if estado == "inactivos" %}selected{% endif %}>Inactivos</option>
+                <option value="todos" {% if estado == "todos" %}selected{% endif %}>Todos</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-4 col-lg-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">
+                <i class="bi bi-search me-1"></i>Filtrar
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="content-panel list-panel">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle app-table">
+            <thead>
+                <tr>
+                    <th>Usuario</th>
+                    <th>Email</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Alta</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for usuario_objetivo in usuarios %}
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ usuario_objetivo.nombre_visible }}</div>
+                            <div class="text-muted small">{{ usuario_objetivo.telefono|default:"Sin teléfono" }}</div>
+                        </td>
+                        <td>{{ usuario_objetivo.email }}</td>
+                        <td>{{ usuario_objetivo.get_rol_display }}</td>
+                        <td>
+                            {% if usuario_objetivo.activo %}
+                                <span class="badge text-bg-success">Activo</span>
+                            {% else %}
+                                <span class="badge text-bg-secondary">Inactivo</span>
+                            {% endif %}
+                            {% if usuario_objetivo.debe_cambiar_password %}
+                                <span class="badge text-bg-warning">Debe cambiar clave</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ usuario_objetivo.fecha_alta|date:"d/m/Y" }}</td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Acciones">
+                                <a href="{% url 'usuarios:detalle' usuario_objetivo.pk %}" class="btn btn-outline-secondary" title="Ver">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a href="{% url 'usuarios:editar' usuario_objetivo.pk %}" class="btn btn-outline-primary" title="Editar">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6">
+                            <div class="empty-state compact">
+                                <i class="bi bi-person-gear"></i>
+                                <h3>No hay usuarios para mostrar</h3>
+                                <p>Creá el primer usuario o ajustá los filtros.</p>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

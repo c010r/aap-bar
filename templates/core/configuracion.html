@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block titulo %}Configuración | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Configuración</h1>
+        <p>Datos generales del negocio y del menú público.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<form method="post" class="content-panel app-form" novalidate>
+    {% csrf_token %}
+
+    {% if formulario.non_field_errors %}
+        <div class="alert alert-danger">
+            {% for error in formulario.non_field_errors %}
+                <div>{{ error }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="form-section-title">
+        <h2>Identidad del negocio</h2>
+    </div>
+    <div class="row g-3">
+        <div class="col-12 col-lg-6">
+            <label class="form-label" for="{{ formulario.nombre.id_for_label }}">{{ formulario.nombre.label }}</label>
+            {{ formulario.nombre }}
+            {% for error in formulario.nombre.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12 col-lg-6">
+            <label class="form-label" for="{{ formulario.subtitulo_menu.id_for_label }}">{{ formulario.subtitulo_menu.label }}</label>
+            {{ formulario.subtitulo_menu }}
+            {% for error in formulario.subtitulo_menu.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="{{ formulario.descripcion_menu.id_for_label }}">{{ formulario.descripcion_menu.label }}</label>
+            {{ formulario.descripcion_menu }}
+            {% for error in formulario.descripcion_menu.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+    </div>
+
+    <div class="form-section-title mt-4">
+        <h2>Contacto y atención</h2>
+    </div>
+    <div class="row g-3">
+        <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ formulario.telefono.id_for_label }}">{{ formulario.telefono.label }}</label>
+            {{ formulario.telefono }}
+            {% for error in formulario.telefono.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ formulario.whatsapp.id_for_label }}">{{ formulario.whatsapp.label }}</label>
+            {{ formulario.whatsapp }}
+            {% for error in formulario.whatsapp.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ formulario.email.id_for_label }}">{{ formulario.email.label }}</label>
+            {{ formulario.email }}
+            {% for error in formulario.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12 col-md-6">
+            <label class="form-label" for="{{ formulario.direccion.id_for_label }}">{{ formulario.direccion.label }}</label>
+            {{ formulario.direccion }}
+            {% for error in formulario.direccion.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12 col-md-6">
+            <label class="form-label" for="{{ formulario.horario_atencion.id_for_label }}">{{ formulario.horario_atencion.label }}</label>
+            {{ formulario.horario_atencion }}
+            {% for error in formulario.horario_atencion.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="{{ formulario.instagram.id_for_label }}">{{ formulario.instagram.label }}</label>
+            {{ formulario.instagram }}
+            {% for error in formulario.instagram.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+    </div>
+
+    <div class="form-section-title mt-4">
+        <h2>Menú público</h2>
+    </div>
+    <div class="row g-3">
+        <div class="col-12 col-lg-8">
+            <label class="form-label" for="{{ formulario.url_menu_publico.id_for_label }}">{{ formulario.url_menu_publico.label }}</label>
+            {{ formulario.url_menu_publico }}
+            {% for error in formulario.url_menu_publico.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12 col-md-4">
+            <label class="form-label" for="{{ formulario.color_principal.id_for_label }}">{{ formulario.color_principal.label }}</label>
+            {{ formulario.color_principal }}
+            {% for error in formulario.color_principal.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="form-check form-switch app-switch">
+                {{ formulario.mostrar_precios }}
+                <label class="form-check-label" for="{{ formulario.mostrar_precios.id_for_label }}">{{ formulario.mostrar_precios.label }}</label>
+            </div>
+            {% for error in formulario.mostrar_precios.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="form-check form-switch app-switch">
+                {{ formulario.menu_publico_activo }}
+                <label class="form-check-label" for="{{ formulario.menu_publico_activo.id_for_label }}">{{ formulario.menu_publico_activo.label }}</label>
+            </div>
+            {% for error in formulario.menu_publico_activo.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+    </div>
+
+    <div class="qr-section mt-4">
+        <div class="panel-title">
+            <h2>QR del menú</h2>
+            <a href="{{ configuracion.url_menu_publico }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-box-arrow-up-right me-1"></i>Abrir menú
+            </a>
+        </div>
+        <div class="qr-preview">
+            <img src="{% url 'core:qr_menu' %}" alt="QR del menú público">
+            <div>
+                <strong>{{ configuracion.url_menu_publico }}</strong>
+                <p>Este código apunta al menú público configurado. Podés imprimirlo para mesas, vidrieras o material del local.</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <a href="{% url 'core:dashboard' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check2-circle me-1"></i>Guardar configuración
+        </button>
+    </div>
+</form>
+{% endblock %}

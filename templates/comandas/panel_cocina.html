@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block titulo %}Cocina y bar | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Cocina y bar</h1>
+        <p>Comandas abiertas ordenadas por antiguedad.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'comandas:abrir' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Abrir comanda
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+<section class="row g-3 mb-3">
+    <div class="col-12 col-md-4">
+        <article class="kpi-card border-primary">
+            <div class="kpi-icon text-primary"><i class="bi bi-receipt"></i></div>
+            <div>
+                <span>Comandas en preparacion</span>
+                <strong>{{ total_comandas }}</strong>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-md-4">
+        <article class="kpi-card {% if total_items_demorados %}border-danger{% else %}border-success{% endif %}">
+            <div class="kpi-icon {% if total_items_demorados %}text-danger{% else %}text-success{% endif %}">
+                <i class="bi bi-alarm"></i>
+            </div>
+            <div>
+                <span>Items demorados</span>
+                <strong>{{ total_items_demorados }}</strong>
+            </div>
+        </article>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="content-panel h-100 d-flex align-items-center justify-content-between gap-3 flex-wrap">
+            <div>
+                <h2 class="h5 mb-1">Tablero operativo</h2>
+                <p class="text-muted mb-0">Vista pensada para cocina, barra y seguimiento rápido del salón.</p>
+            </div>
+            <a href="{% url 'comandas:lista' %}?estado=abierta" class="btn btn-outline-primary">
+                <i class="bi bi-list-check me-1"></i>Ver listado
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="content-panel kitchen-filter-panel mb-3">
+    <div class="panel-title">
+        <h2>Filtrar items</h2>
+        <span class="badge text-bg-light">{{ total_items_demorados }} demorados</span>
+    </div>
+    <div class="kitchen-filter-bar" aria-label="Filtros de estado">
+        {% for filtro in filtros_estado %}
+            <a href="{% url 'comandas:cocina' %}{% if filtro.valor != 'todos' %}?estado_item={{ filtro.valor }}{% endif %}" class="btn btn-sm {% if estado_item == filtro.valor %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                {{ filtro.etiqueta }}
+                <span class="badge {% if estado_item == filtro.valor %}text-bg-light{% else %}text-bg-secondary{% endif %}">{{ filtro.cantidad }}</span>
+            </a>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="kitchen-board">
+    {% for comanda in comandas %}
+        <article class="kitchen-ticket">
+            <header class="kitchen-ticket-header">
+                <div>
+                    <h2>#{{ comanda.pk }} - {{ comanda.mesa }}</h2>
+                    <span>{{ comanda.fecha_apertura|date:"H:i" }} · {{ comanda.usuario.nombre_visible }}</span>
+                </div>
+                <a href="{% url 'comandas:detalle' comanda.pk %}" class="btn btn-sm btn-outline-primary" title="Ver detalle">
+                    <i class="bi bi-eye"></i><span>Ver</span>
+                </a>
+            </header>
+
+            {% if comanda.observaciones %}
+                <p class="kitchen-note"><i class="bi bi-chat-left-text me-1"></i>{{ comanda.observaciones }}</p>
+            {% endif %}
+
+            <div class="kitchen-items">
+                {% for detalle in comanda.detalles.all %}
+                    <div class="kitchen-item estado-{{ detalle.estado_preparacion }}">
+                        <strong>{{ detalle.cantidad }}x</strong>
+                        <div>
+                            <div class="kitchen-item-title">
+                                <span>{{ detalle.producto.nombre }}</span>
+                                <span class="badge kitchen-state estado-{{ detalle.estado_preparacion }}">{{ detalle.get_estado_preparacion_display }}</span>
+                            </div>
+                            <small>{{ detalle.producto.categoria.nombre }}</small>
+                            <small>
+                                <i class="bi bi-clock me-1"></i>{{ detalle.minutos_transcurridos }} min
+                                {% if detalle.producto.tiempo_estimado_preparacion %}
+                                    / {{ detalle.producto.tiempo_estimado_preparacion }} min estimados
+                                {% endif %}
+                            </small>
+                            {% if detalle.esta_demorado %}
+                                <div class="kitchen-delay">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>Demorado
+                                </div>
+                            {% endif %}
+                            {% if detalle.observaciones %}
+                                <em>{{ detalle.observaciones }}</em>
+                            {% endif %}
+                            <div class="kitchen-state-actions">
+                                {% if detalle.estado_preparacion != "preparando" %}
+                                    <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="estado_preparacion" value="preparando">
+                                        <input type="hidden" name="filtro" value="{{ estado_item }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                                            <i class="bi bi-hourglass-split"></i><span>Preparar</span>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                                {% if detalle.estado_preparacion != "listo" %}
+                                    <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="estado_preparacion" value="listo">
+                                        <input type="hidden" name="filtro" value="{{ estado_item }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-success">
+                                            <i class="bi bi-check2-circle"></i><span>Listo</span>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                                {% if detalle.estado_preparacion != "entregado" %}
+                                    <form method="post" action="{% url 'comandas:cambiar_estado_detalle' detalle.pk %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="estado_preparacion" value="entregado">
+                                        <input type="hidden" name="filtro" value="{{ estado_item }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-bag-check"></i><span>Entregado</span>
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="kitchen-empty-item">
+                        <i class="bi bi-basket"></i>
+                        <span>Sin items cargados.</span>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <footer class="kitchen-ticket-footer">
+                <span>{{ comanda.cantidad_items }} items</span>
+                <strong>$ {{ comanda.total }}</strong>
+            </footer>
+        </article>
+    {% empty %}
+        <div class="content-panel kitchen-board-empty">
+            <div class="empty-state compact">
+                <i class="bi bi-check2-circle"></i>
+                <h3>Sin comandas abiertas</h3>
+                <p>Cuando se abran comandas aparecerán en este tablero para cocina y barra.</p>
+            </div>
+        </div>
+    {% endfor %}
+</section>
+{% endblock %}

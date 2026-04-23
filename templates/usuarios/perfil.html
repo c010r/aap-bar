@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block titulo %}Mi perfil | Resto Pub{% endblock %}
+
+{% block encabezado %}
+<div class="page-header">
+    <div>
+        <h1>Mi perfil</h1>
+        <p>Datos personales y seguridad de acceso.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block contenido %}
+{% if request.user.debe_cambiar_password %}
+    <div class="alert alert-warning shadow-sm">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        Debés cambiar tu contraseña antes de continuar usando el sistema.
+    </div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-12 col-xl-6">
+        <form method="post" class="content-panel app-form" novalidate>
+            {% csrf_token %}
+            <div class="panel-title">
+                <h2>Datos personales</h2>
+            </div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label">Email</label>
+                    <input class="form-control" value="{{ request.user.email }}" disabled>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="{{ formulario.nombres.id_for_label }}">{{ formulario.nombres.label }}</label>
+                    {{ formulario.nombres }}
+                    {% for error in formulario.nombres.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="{{ formulario.apellidos.id_for_label }}">{{ formulario.apellidos.label }}</label>
+                    {{ formulario.apellidos }}
+                    {% for error in formulario.apellidos.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="{{ formulario.telefono.id_for_label }}">{{ formulario.telefono.label }}</label>
+                    {{ formulario.telefono }}
+                    {% for error in formulario.telefono.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Rol</label>
+                    <input class="form-control" value="{{ request.user.get_rol_display }}" disabled>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check2-circle me-1"></i>Guardar perfil
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="col-12 col-xl-6">
+        <form method="post" action="{% url 'usuarios:password_propio' %}" class="content-panel app-form" novalidate>
+            {% csrf_token %}
+            <div class="panel-title">
+                <h2>Contraseña</h2>
+            </div>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label" for="{{ formulario_password.password_actual.id_for_label }}">{{ formulario_password.password_actual.label }}</label>
+                    {{ formulario_password.password_actual }}
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="{{ formulario_password.password_nueva.id_for_label }}">{{ formulario_password.password_nueva.label }}</label>
+                    {{ formulario_password.password_nueva }}
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="{{ formulario_password.confirmar_password.id_for_label }}">{{ formulario_password.confirmar_password.label }}</label>
+                    {{ formulario_password.confirmar_password }}
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-key me-1"></i>Cambiar contraseña
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
